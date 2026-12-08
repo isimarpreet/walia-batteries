@@ -8,4 +8,5 @@ asyncpg
 sqlalchemy
 supabase
 psycopg2-binary
+psycopg[binary]
 email-validator
