@@ -1,38 +1,24 @@
-import os
-try:
-    import psycopg2
-except ImportError:
-    raise ImportError("The 'psycopg2' module is not installed. Install it using 'pip install psycopg2-binary'.")
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import sessionmaker
-from dotenv import load_dotenv
 
-load_dotenv()
+from app.config import DB_HOST, DB_NAME, DB_USER, DB_PASSWORD, DB_PORT
 
-DATABASE_URL = os.getenv("SUPABASE_URL")
-DATABASE_KEY = os.getenv("SUPABASE_KEY")
+# URL.create escapes special characters in the password (an f-string does not)
+DB_URL = URL.create(
+    "postgresql",
+    username=DB_USER,
+    password=DB_PASSWORD,
+    host=DB_HOST,
+    port=int(DB_PORT) if DB_PORT else None,
+    database=DB_NAME,
+)
 
-DB_HOST = os.getenv("DB_HOST")
-DB_NAME = os.getenv("DB_NAME")
-DB_USER = os.getenv("DB_USER")
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-DB_PORT = os.getenv("DB_PORT")
-
-# Database connection setup
-DB_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-engine = create_engine(DB_URL)
+engine = create_engine(
+    DB_URL,
+    pool_pre_ping=True,   # drop connections the Supabase pooler has closed
+    pool_recycle=300,     # recycle before idle timeouts kick in
+    pool_size=5,
+    max_overflow=10,
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-def test_connection():
-    try:
-        connection = psycopg2.connect(
-            host=DB_HOST,
-            database=DB_NAME,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            port=DB_PORT
-        )
-        print("Database connection successful!")
-        connection.close()
-    except Exception as e:
-        print(f"Database connection failed: {e}")
