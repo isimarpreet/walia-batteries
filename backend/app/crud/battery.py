@@ -149,8 +149,7 @@ def get_all_batteries(
 ):
     """Get all batteries with pagination"""
     battery_query = db.query(Battery)
-    total_count = db.query(Battery).count()
-    total_records = battery_query.count()
+    total_count = total_records = battery_query.count()
     
     if page is not None and page_size is not None:
         total_pages = (total_records + page_size - 1) // page_size

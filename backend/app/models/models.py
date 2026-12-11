@@ -1,7 +1,6 @@
-from sqlalchemy import Column, Integer, String, Date, DateTime, ForeignKey, Text, func, Boolean
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy import Column, Integer, String, Date, DateTime, ForeignKey, Text, func
+from sqlalchemy.orm import declarative_base
 from app.database.connection import engine
-from datetime import datetime
 
 Base = declarative_base()
 
@@ -34,7 +33,7 @@ class Customer(Base):
     address = Column(Text, nullable=True)
     is_active = Column(Integer, default=1, nullable=False)  # 0=inactive, 1=active
 
-    created_at = Column(DateTime, default=func.now())
+    created_at = Column(DateTime, default=func.now(), index=True)
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
 
 
@@ -59,7 +58,7 @@ class BatteryModel(Base):
     __tablename__ = "battery_models"
 
     id = Column(Integer, primary_key=True, index=True)
-    brand_id = Column(Integer, ForeignKey("battery_brands.id"), nullable=False)
+    brand_id = Column(Integer, ForeignKey("battery_brands.id"), nullable=False, index=True)
     model_name = Column(String, nullable=False)
     warranty_months = Column(Integer, nullable=True)
     is_active = Column(Integer, default=1, nullable=False)  # 0=inactive, 1=active
@@ -76,16 +75,16 @@ class Battery(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
-    brand_id = Column(Integer, ForeignKey("battery_brands.id"), nullable=False)
-    model_id = Column(Integer, ForeignKey("battery_models.id"), nullable=False)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False, index=True)
+    brand_id = Column(Integer, ForeignKey("battery_brands.id"), nullable=False, index=True)
+    model_id = Column(Integer, ForeignKey("battery_models.id"), nullable=False, index=True)
 
     serial_number = Column(String, unique=True, nullable=False)
     date_of_sale = Column(Date, nullable=False)
     invoice_number = Column(String, nullable=True)
     is_active = Column(Integer, default=1, nullable=False)  # 0=inactive, 1=active
 
-    created_at = Column(DateTime, default=func.now())
+    created_at = Column(DateTime, default=func.now(), index=True)
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
 
 
@@ -99,8 +98,8 @@ class Claim(Base):
 
     claim_number = Column(Integer, unique=True, index=True)
 
-    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)
-    faulty_battery_id = Column(Integer, ForeignKey("batteries.id"), nullable=False)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False, index=True)
+    faulty_battery_id = Column(Integer, ForeignKey("batteries.id"), nullable=False, index=True)
 
     actual_dos = Column(Date, nullable=True)
     co_number = Column(String, nullable=True)
@@ -111,10 +110,10 @@ class Claim(Base):
     stock_status = Column(String, nullable=False)  # new / foc / not_in_stock
     remarks = Column(Text, nullable=True)
 
-    status = Column(String, default="pending")
+    status = Column(String, default="pending", index=True)
     is_active = Column(Integer, default=1, nullable=False)  # 0=inactive, 1=active
 
-    created_at = Column(DateTime, default=func.now())
+    created_at = Column(DateTime, default=func.now(), index=True)
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
 
 # Create the table
