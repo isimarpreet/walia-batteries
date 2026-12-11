@@ -1,116 +1,82 @@
-# 🧥WALIA BATTERY (FastAPI + Supabase)
+# Walia Batteries (FastAPI + Next.js + Supabase)
 
-This is the backend for a **walia battery*, built using **FastAPI**, **Supabase Auth**, and **PostgreSQL**.  
-It allows sellers to list second-hand clothing items (manually or via bulk upload) and buyers to browse them.
+Battery sales and warranty claim management platform built with **FastAPI**, **Next.js (App Router)**, **Supabase Auth**, and **PostgreSQL**.  
+It manages customers, batteries sold to them, brands/models, and warranty replacement claims.
 
----
-
-## 🚀 Tech Stack
-
-- FastAPI — Python Web Framework  
-- Supabase Auth — Authentication  
-- PostgreSQL — Database  
-- SQLAlchemy — ORM  
-- Pandas — For Excel bulk uploads  
-- python-dotenv — For env variable management  
-- httpx — Async HTTP support (optional)  
+> 📖 **Full Documentation:** See [DOCUMENTATION.md](./DOCUMENTATION.md) for architecture & ER diagrams, auth lifecycle, workflows, API reference, and frontend overview.
 
 ---
 
-## 🛠️ Project Setup (Full Guide)
-1. **Clone the Repository**
+## Tech Stack
 
-```bash
-git clone https://github.com/your-username/walia_battery.git
-cd walia_battery
-```
+- **Backend:** FastAPI, SQLAlchemy, Pydantic, Supabase Auth, PostgreSQL, Uvicorn
+- **Frontend:** Next.js 16 (App Router), React 19, Axios, Lucide React
 
+---
 
-2. **Move to the project directory:**
+## Project Setup
 
-    Change the directory to the cloned project:
+1. **Create environment files:**
 
-    ```bash
-    cd Thrift-store-platform
-    ```
+   - **`backend/.env`**:
 
-3. **Create the `.env` file:**
+     ```plaintext
+     # Server Configurations
+     HOST=0.0.0.0
+     PORT=8000
 
-    Create a `.env` file in the root directory:
+     # Allowed Origins (comma-separated; empty means "*")
+     ALLOWED_ORIGINS=http://localhost:3000
 
-    ```bash
-    touch .env
-    ```
+     # Seconds a verified login token is cached before re-checking with Supabase (default 60)
+     AUTH_CACHE_TTL=60
 
-4. **Add database configuration to the `.env` file:**
+     # Supabase & PostgreSQL Configurations
+     SUPABASE_URL=
+     SUPABASE_KEY=
+     DB_HOST=
+     DB_NAME=postgres
+     DB_USER=
+     DB_PASSWORD=
+     DB_PORT=5432
 
-    Open the `.env` file and add the following database configuration variables:
+     # JWT Secret
+     JWT_SECRET=
+     ```
 
-    ```plaintext
-    # Server Configurations
-    HOST=0.0.0.0
-    PORT=8000
+   - **`frontend/.env.local`**:
 
-    # Allowed Origin
-    ALLOWED_ORIGINS=
+     ```plaintext
+     NEXT_PUBLIC_API_URL=http://localhost:8000
+     ```
 
-    # Database Configurations
-    SUPABASE_URL=
-    SUPABASE_KEY=
-    DIALECT=postgresql
-    DB_HOST=
-    DB_NAME=
-    DB_USER=
-    DB_PASSWORD=
-    DB_PORT=
+2. **Start the Backend (`backend/`):**
 
-    #JWT Secret
-    JWT_SECRET=
-    ```
+   ```bash
+   cd backend
+   python -m venv env
+   # Ubuntu/Mac: source env/bin/activate
+   # Windows:    env\Scripts\activate
+   pip install -r requirements.txt
+   uvicorn app.main:app --port 8000 --host 0.0.0.0 --reload
+   ```
 
-5. **Set up the project (choose one of the following):**
+   The backend API runs at `http://localhost:8000` (docs at `/docs`).
 
-    - **Option 1: Set up with Docker**
+3. **Add database indexes (once, on an existing database):**
 
-        If you're using Docker, run the following command to set up the services:
+   Run `backend/scripts/add_indexes.sql` in the Supabase SQL editor. It speeds up customer, battery, and claim lookups/sorting and is safe to run more than once.
 
-        ```bash
-        docker compose up -d
-        ```
+4. **Create an admin account:**
 
-    - **Option 2: Set up without Docker**
+   Update the credentials in `backend/scripts/create_admin.py` and run `python scripts/create_admin.py` from `backend/`.
 
-        If you're not using Docker, follow these steps:
+5. **Start the Frontend (`frontend/`):**
 
-        1. Create a virtual environment:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
 
-            ```bash
-            python3 -m venv env
-            ```
-
-        2. Activate the virtual environment:
-
-            ```bash
-            Ubuntu/Mac:
-               source env/bin/activate
-
-            Windows:
-               env\Scripts\activate
-
-            ```
-
-        3. Install the required dependencies:
-
-            ```bash
-            pip install -r requirements.txt
-            ```
-
-        4. Start the FastAPI server:
-
-            ```bash
-            uvicorn app.main:app --port=8000 --host="0.0.0.0" --reload
-            ```
-
-The backend should now be running on `http://0.0.0.0:8000`.
-
-# walia-batteries
+   The admin dashboard runs at `http://localhost:3000`.

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
 import { authAPI } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -11,32 +11,26 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
+    const checkAuth = async () => {
+      const token = localStorage.getItem('access_token');
+      if (token) {
+        try {
+          const response = await authAPI.getCurrentUser();
+          if (response.data.success) {
+            setUser(response.data.data);
+            setIsAuthenticated(true);
+          }
+        } catch {
+          localStorage.removeItem('access_token');
+          setIsAuthenticated(false);
+        }
+      }
+      setLoading(false);
+    };
     checkAuth();
   }, []);
 
-  const checkAuth = async () => {
-    if (typeof window === 'undefined') {
-      setLoading(false);
-      return;
-    }
-
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      try {
-        const response = await authAPI.getCurrentUser();
-        if (response.data.success) {
-          setUser(response.data.data);
-          setIsAuthenticated(true);
-        }
-      } catch (error) {
-        localStorage.removeItem('access_token');
-        setIsAuthenticated(false);
-      }
-    }
-    setLoading(false);
-  };
-
-  const login = async (email, password) => {
+  const login = useCallback(async (email, password) => {
     try {
       const response = await authAPI.login(email, password);
       if (response.data.success) {
@@ -47,25 +41,27 @@ export const AuthProvider = ({ children }) => {
         setIsAuthenticated(true);
         return { success: true };
       }
+      return { success: false, message: response.data.message || 'Invalid credentials' };
     } catch (error) {
       return {
         success: false,
-        message: error.response?.data?.message || 'Login failed'
+        message: error.response?.data?.message || 'Login failed',
       };
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     authAPI.logout();
     setUser(null);
     setIsAuthenticated(false);
-  };
+  }, []);
 
-  return (
-    <AuthContext.Provider value={{ user, isAuthenticated, loading, login, logout }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({ user, isAuthenticated, loading, login, logout }),
+    [user, isAuthenticated, loading, login, logout]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {

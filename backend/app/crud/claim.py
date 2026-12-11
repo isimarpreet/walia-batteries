@@ -94,8 +94,10 @@ def get_all_claims(
     if status:
         claim_query = claim_query.filter(Claim.status == status)
     
-    total_count = db.query(Claim).filter(Claim.is_active == 1).count()
     total_records = claim_query.count()
+    total_count = (
+        db.query(Claim).filter(Claim.is_active == 1).count() if status else total_records
+    )
     
     if page is not None and page_size is not None:
         total_pages = (total_records + page_size - 1) // page_size
@@ -117,8 +119,8 @@ def get_all_claims(
     battery_ids = list({c.faulty_battery_id for c in claims})
     model_ids = list({c.new_battery_model_id for c in claims if c.new_battery_model_id})
     
-    customers = db.query(Customer).filter(Customer.id.in_(customer_ids)).all()
-    batteries = db.query(Battery).filter(Battery.id.in_(battery_ids)).all()
+    customers = db.query(Customer).filter(Customer.id.in_(customer_ids)).all() if customer_ids else []
+    batteries = db.query(Battery).filter(Battery.id.in_(battery_ids)).all() if battery_ids else []
     models = db.query(BatteryModel).filter(BatteryModel.id.in_(model_ids)).all() if model_ids else []
     
     customers_map = {c.id: c for c in customers}
@@ -246,7 +248,9 @@ def update_claim_status(*, db: Session, claim_id: int, status_update: ClaimStatu
 
 def get_claims_by_phone(*, db: Session, phone: str, current_user: dict):
     """Get all claims for a customer found by phone number"""
-    customer = db.query(Customer).filter(Customer.phone == phone).first()
+    customer = db.query(Customer).filter(
+        Customer.phone == phone.strip(), Customer.is_active == 1
+    ).first()
     if not customer:
         return ErrorResponse(
             code=404,
